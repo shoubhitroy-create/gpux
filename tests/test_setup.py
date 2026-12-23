@@ -1,3 +1,4 @@
+import json
 import sys
 
 import pytest
@@ -49,6 +50,29 @@ def test_quota(world, capsys):
     assert cli.main(["quota"]) == 0
     out = capsys.readouterr().out
     assert "29.5 of 30 GPU hours" in out and "799 compute units" in out
+
+
+def test_quota_json(world, capsys):
+    assert cli.main(["quota", "--json"]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["kaggle"]["remaining"] == 29.5
+    assert data["kaggle"]["total"] == 30
+    assert data["colab"] == {"units": 799.4}
+
+
+def test_quota_json_keeps_other_service_when_one_is_unavailable(world, capsys, tmp_path):
+    world.scenario(kaggle_signed_out=True)
+    assert cli.main(["quota", "--json"]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert "error" in data["kaggle"] and data["kaggle"]["error"]
+    assert data["colab"] == {"units": 799.4}
+
+    world.scenario(kaggle_signed_out=False)
+    (tmp_path / "bin" / "colab").unlink()
+    assert cli.main(["quota", "--json"]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["kaggle"]["remaining"] == 29.5
+    assert "error" in data["colab"] and data["colab"]["error"]
 
 
 @pytest.fixture

@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import json
 import shutil
 import subprocess
 import sys
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 
@@ -189,15 +191,22 @@ def colab_line(units: float) -> str:
     return f"{units:.0f} compute units left" if units > 0 else "free T4s, when one is available"
 
 
-def quota(store: Store) -> int:
-    def ask(work):
+def quota(store: Store, *, as_json: bool = False) -> int:
+    def ask(work: Callable[[], dict]) -> dict:
         try:
             return work()
         except ServiceProblem as e:
-            return f"unavailable ({e})"
+            return {"error": str(e)}
 
     with ThreadPoolExecutor() as pool:
-        k = pool.submit(ask, lambda: kaggle_line(Kaggle(store).quota()))
-        c = pool.submit(ask, lambda: colab_line(Colab(store).units()))
-        print(f"Kaggle  {k.result()}\nColab   {c.result()}")
+        k = pool.submit(ask, lambda: Kaggle(store).quota())
+        c = pool.submit(ask, lambda: {"units": Colab(store).units()})
+        kaggle, colab = k.result(), c.result()
+
+    if as_json:
+        print(json.dumps({"kaggle": kaggle, "colab": colab}))
+    else:
+        k_text = f"unavailable ({kaggle['error']})" if "error" in kaggle else kaggle_line(kaggle)
+        c_text = f"unavailable ({colab['error']})" if "error" in colab else colab_line(colab["units"])
+        print(f"Kaggle  {k_text}\nColab   {c_text}")
     return 0

@@ -84,7 +84,7 @@ To try it yourself, clone this repository and run `gpux examples/digits.py`.
 | `gpux resume <run-id>` | Run it again, starting with the files it saved |
 | `gpux train.py --pip timm` | Install a package on the remote machine first |
 | `gpux train.py --local` | Run a quick check on your computer, with no GPU |
-| `gpux quota` | Show Kaggle GPU hours and Colab compute units |
+| `gpux quota [--json]` | Show Kaggle GPU hours and Colab compute units. In JSON, each service has quota data or an `error` message. |
 | `gpux check` | Revisit unfinished runs and recover results |
 | `gpux clean` | Remove notebooks and VMs `gpux` can prove it created |
 
